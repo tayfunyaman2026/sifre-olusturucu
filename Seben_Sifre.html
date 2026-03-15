@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Seben Bilişim Şifre Oluşturucu</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        :root { --primary: #0056b3; --accent: #eef4ff; --text: #2c3e50; --border: #cfd8dc; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f7f9; display: flex; justify-content: center; padding: 15px; color: var(--text); }
+        .card { background: white; width: 100%; max-width: 420px; border-radius: 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.12); padding: 25px; border: 1px solid rgba(0,0,0,0.05); }
+        
+        /* Kurumsal Başlık */
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h2 { margin: 0; color: var(--primary); font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .header p { margin: 5px 0 0; font-size: 12px; color: #7f8c8d; font-weight: 600; }
+
+        .form-row { display: flex; gap: 12px; margin-bottom: 15px; }
+        .form-group { flex: 1; text-align: left; }
+        label { font-size: 11px; font-weight: 700; color: #546e7a; display: block; margin-bottom: 6px; text-transform: uppercase; }
+        
+        select, input { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 15px; box-sizing: border-box; outline: none; transition: 0.2s; background: #fff; }
+        select:focus, input:focus { border-color: var(--primary); background: #fff; }
+        
+        button { background: var(--primary); color: white; border: none; padding: 16px; width: 100%; border-radius: 14px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; box-shadow: 0 6px 15px rgba(0,86,179,0.3); transition: 0.2s; }
+        button:active { transform: scale(0.98); box-shadow: 0 2px 5px rgba(0,86,179,0.2); }
+        
+        #output { background: var(--accent); border: 2px dashed var(--primary); padding: 22px; margin-top: 25px; font-size: 26px; font-family: 'Courier New', monospace; font-weight: bold; text-align: center; cursor: pointer; border-radius: 15px; position: relative; color: var(--primary); min-height: 30px; word-break: break-all; }
+        #copyTag { position: absolute; top: 6px; right: 10px; font-size: 9px; color: #546e7a; font-weight: bold; text-transform: uppercase; }
+
+        .history-section { margin-top: 30px; border-top: 1px solid #edf2f7; padding-top: 15px; }
+        .history-label { font-size: 11px; font-weight: 800; color: #94a3b8; text-transform: uppercase; margin-bottom: 10px; display: block; }
+        .history-item { display: flex; justify-content: space-between; font-size: 14px; padding: 10px; border-bottom: 1px solid #f8fafc; font-family: 'Courier New', monospace; color: #475569; }
+        .history-item:nth-child(even) { background: #fcfdfe; }
+        .history-item span:first-child { color: #cbd5e1; font-weight: bold; }
+
+        .footer { font-size: 10px; text-align: center; margin-top: 20px; color: #bdc3c7; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <h2>Seben Bilişim</h2>
+        <p>Güvenli Şifre Oluşturucu v3.0</p>
+    </div>
+    
+    <div class="form-row">
+        <div class="form-group">
+            <label>Uzunluk</label>
+            <select id="totalLen">
+                <option value="8">8</option>
+                <option value="10">10</option>
+                <option value="12" selected>12</option>
+                <option value="16">16</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Son Sembol</label>
+            <select id="specialChar">
+                <option value="@">@</option>
+                <option value="*">*</option>
+                <option value=".">.</option>
+                <option value=",">,</option>
+                <option value="!">!</option>
+                <option value="?">?</option>
+                <option value="#">#</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Sabit Blok (İçinde Geçecek)</label>
+        <input type="text" id="fixedStr" value="2026" placeholder="Örn: 2026">
+    </div>
+
+    <button onclick="generate()">OLUŞTUR VE KOPYALA</button>
+
+    <div id="output" onclick="copy()">
+        <span id="pwText">--------</span>
+        <span id="copyTag">KOPYALAMAK İÇİN DOKUN</span>
+    </div>
+
+    <div class="history-section" id="historyContainer">
+        <span class="history-label">Son 10 İşlem</span>
+        <div id="historyList"></div>
+    </div>
+
+    <div class="footer">
+        Seben Bilişim Güvenlik Standartları Uygulanmıştır.
+    </div>
+</div>
+
+<script>
+    let history = [];
+
+    function generate() {
+        const totalLen = parseInt(document.getElementById('totalLen').value);
+        const fixedStr = document.getElementById('fixedStr').value;
+        const spec = document.getElementById('specialChar').value;
+        const pool = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghklmnpqrstuvwxyz23456789";
+
+        if (fixedStr.length + 1 >= totalLen) {
+            alert("Hata: Sabit metin seçilen uzunluğa sığmıyor!");
+            return;
+        }
+
+        let randomNeeded = totalLen - fixedStr.length - 1;
+        let res = [];
+        
+        // Rastgele karakterleri oluştur
+        for (let i = 0; i < randomNeeded; i++) {
+            res.push(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        
+        // Sabit bloğu rastgele bir yere yerleştir (son karakter hariç)
+        let insertPos = Math.floor(Math.random() * (res.length + 1));
+        let final = [...res.slice(0, insertPos), ...fixedStr.split(''), ...res.slice(insertPos)].join('') + spec;
+        
+        document.getElementById('pwText').innerText = final;
+        updateHistory(final);
+        copy(); // Otomatik kopyalama
+    }
+
+    function copy() {
+        const text = document.getElementById('pwText').innerText;
+        if(text.includes("-")) return;
+        
+        const el = document.createElement('textarea');
+        el.value = text;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+
+        const tag = document.getElementById('copyTag');
+        tag.innerText = "PANORYA KOPYALANDI!";
+        tag.style.color = "#27ae60";
+        setTimeout(() => { 
+            tag.innerText = "KOPYALAMAK İÇİN DOKUN"; 
+            tag.style.color = "#546e7a";
+        }, 1200);
+    }
+
+    function updateHistory(pw) {
+        history.unshift(pw);
+        if(history.length > 10) history.pop();
+        const list = document.getElementById('historyList');
+        list.innerHTML = history.map((item, i) => `
+            <div class="history-item">
+                <span>#${history.length - i}</span> 
+                <span>${item}</span>
+            </div>`).join('');
+    }
+</script>
+</body>
+</html>
